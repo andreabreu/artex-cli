@@ -383,7 +383,8 @@
     "source": "server/auth.go",
     "query_hints": [],
     "body_field_hints": [
-      "password"
+      "password",
+      "setup_token"
     ]
   },
   {
@@ -393,10 +394,16 @@
     "handler": "authLogin",
     "source": "server/auth.go",
     "query_hints": [],
-    "body_field_hints": [
-      "password",
-      "username"
-    ]
+    "body_field_hints": []
+  },
+  {
+    "operation": "auth-logout",
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "handler": "authLogout",
+    "source": "server/auth.go",
+    "query_hints": [],
+    "body_field_hints": []
   },
   {
     "operation": "auth-status",
@@ -404,6 +411,59 @@
     "path": "/api/auth/status",
     "handler": "authStatus",
     "source": "server/auth.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "browser-control",
+    "method": "POST",
+    "path": "/api/browser/control",
+    "handler": "browserControl",
+    "source": "server/sharedbrowser_api.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "action",
+      "target"
+    ]
+  },
+  {
+    "operation": "browser-input",
+    "method": "POST",
+    "path": "/api/browser/input",
+    "handler": "browserInput",
+    "source": "server/sharedbrowser_api.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "events"
+    ]
+  },
+  {
+    "operation": "browser-start",
+    "method": "POST",
+    "path": "/api/browser/start",
+    "handler": "browserStart",
+    "source": "server/sharedbrowser_api.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "session_id",
+      "task_id"
+    ]
+  },
+  {
+    "operation": "browser-status",
+    "method": "GET",
+    "path": "/api/browser/status",
+    "handler": "browserStatus",
+    "source": "server/sharedbrowser_api.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "browser-stream",
+    "method": "GET",
+    "path": "/api/browser/stream",
+    "handler": "browserStream",
+    "source": "server/sharedbrowser_api.go",
     "query_hints": [],
     "body_field_hints": []
   },
@@ -421,6 +481,39 @@
       "message",
       "seg"
     ]
+  },
+  {
+    "operation": "chat-bridge-list",
+    "method": "GET",
+    "path": "/api/chat-bridges",
+    "handler": "chatBridgeList",
+    "source": "server/chatbridge_api.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "chat-bridge-save",
+    "method": "PUT",
+    "path": "/api/chat-bridges/{kind}",
+    "handler": "chatBridgeSave",
+    "source": "server/chatbridge_api.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "allowed_chats",
+      "allowed_users",
+      "config",
+      "enabled",
+      "share_text"
+    ]
+  },
+  {
+    "operation": "chat-bridge-test",
+    "method": "POST",
+    "path": "/api/chat-bridges/{kind}/test",
+    "handler": "chatBridgeTest",
+    "source": "server/chatbridge_api.go",
+    "query_hints": [],
+    "body_field_hints": []
   },
   {
     "operation": "search-chat-mentions",
@@ -556,7 +649,9 @@
     "body_field_hints": [
       "agent_key",
       "llm_profile_id",
-      "title"
+      "target_gate",
+      "title",
+      "turbo"
     ]
   },
   {
@@ -588,7 +683,9 @@
     "query_hints": [],
     "body_field_hints": [
       "pinned",
-      "title"
+      "target_gate",
+      "title",
+      "turbo"
     ]
   },
   {
@@ -688,6 +785,24 @@
     "body_field_hints": []
   },
   {
+    "operation": "conv-list-target-pins",
+    "method": "GET",
+    "path": "/api/conversations/{id}/target-pins",
+    "handler": "convListTargetPins",
+    "source": "server/intercept.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "conv-revoke-target-pin",
+    "method": "POST",
+    "path": "/api/conversations/{id}/target-pins/{pid}/revoke",
+    "handler": "convRevokeTargetPin",
+    "source": "server/intercept.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
     "operation": "activity",
     "method": "GET",
     "path": "/api/exploration/activity",
@@ -762,6 +877,30 @@
     "body_field_hints": []
   },
   {
+    "operation": "bulk-patch-finding-report-state",
+    "method": "POST",
+    "path": "/api/exploration/findings/bulk-report-state",
+    "handler": "bulkPatchFindingReportState",
+    "source": "server/server.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "ids",
+      "report_state"
+    ]
+  },
+  {
+    "operation": "bulk-patch-finding-status",
+    "method": "POST",
+    "path": "/api/exploration/findings/bulk-status",
+    "handler": "bulkPatchFindingStatus",
+    "source": "server/server.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "ids",
+      "status"
+    ]
+  },
+  {
     "operation": "findings-export",
     "method": "GET",
     "path": "/api/exploration/findings/export",
@@ -801,7 +940,9 @@
     "path": "/api/exploration/findings/stats",
     "handler": "findingStats",
     "source": "server/server.go",
-    "query_hints": [],
+    "query_hints": [
+      "company"
+    ],
     "body_field_hints": []
   },
   {
@@ -832,7 +973,11 @@
     "source": "server/server.go",
     "query_hints": [],
     "body_field_hints": [
+      "cvss_rating",
+      "cvss_score",
+      "cvss_vector",
       "name",
+      "report_state",
       "severity",
       "status",
       "vulnclass"
@@ -1085,7 +1230,10 @@
     "handler": "interceptDetail",
     "source": "server/intercept.go",
     "query_hints": [],
-    "body_field_hints": []
+    "body_field_hints": [
+      "always_allow_prefix",
+      "effective_command"
+    ]
   },
   {
     "operation": "intercept-execution",
@@ -1137,10 +1285,41 @@
     "body_field_hints": []
   },
   {
+    "operation": "intercept-batch-decide",
+    "method": "POST",
+    "path": "/api/intercept/pending/batch-decide",
+    "handler": "interceptBatchDecide",
+    "source": "server/intercept.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "allow_egress",
+      "decision",
+      "ids"
+    ]
+  },
+  {
+    "operation": "intercept-pending-count",
+    "method": "GET",
+    "path": "/api/intercept/pending/count",
+    "handler": "interceptPendingCount",
+    "source": "server/intercept.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
     "operation": "intercept-get-one",
     "method": "GET",
     "path": "/api/intercept/pending/{id}",
     "handler": "interceptGetOne",
+    "source": "server/intercept.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "intercept-always-allow",
+    "method": "POST",
+    "path": "/api/intercept/pending/{id}/always-allow",
+    "handler": "interceptAlwaysAllow",
     "source": "server/intercept.go",
     "query_hints": [],
     "body_field_hints": []
@@ -1153,6 +1332,7 @@
     "source": "server/intercept.go",
     "query_hints": [],
     "body_field_hints": [
+      "allow_egress",
       "decision"
     ]
   },
@@ -1240,6 +1420,15 @@
     "body_field_hints": []
   },
   {
+    "operation": "intercept-task-pending-summary",
+    "method": "GET",
+    "path": "/api/intercept/task/{taskID}/pending-summary",
+    "handler": "interceptTaskPendingSummary",
+    "source": "server/intercept_pending_summary.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
     "operation": "intercept-get-tool-config",
     "method": "GET",
     "path": "/api/intercept/tool-config",
@@ -1258,6 +1447,15 @@
     "body_field_hints": [
       "enabled_tools"
     ]
+  },
+  {
+    "operation": "jepa-status",
+    "method": "GET",
+    "path": "/api/jepa/status",
+    "handler": "jepaStatus",
+    "source": "server/jepa.go",
+    "query_hints": [],
+    "body_field_hints": []
   },
   {
     "operation": "get-llm",
@@ -1279,6 +1477,7 @@
       "api_key",
       "base_url",
       "context_window_k",
+      "custom_headers",
       "model",
       "provider",
       "proxy",
@@ -1287,6 +1486,19 @@
       "reasoning_effort",
       "thinking_type"
     ]
+  },
+  {
+    "operation": "llm-context-summary",
+    "method": "GET",
+    "path": "/api/llm/context/summary",
+    "handler": "pgLLMContextSummary",
+    "source": "server/llm_context.go",
+    "query_hints": [
+      "days",
+      "task",
+      "top"
+    ],
+    "body_field_hints": []
   },
   {
     "operation": "list-models",
@@ -1298,11 +1510,32 @@
     "body_field_hints": [
       "api_key",
       "base_url",
+      "context",
+      "context_length",
+      "context_window",
       "data",
       "id",
+      "limit",
+      "max_completion_tokens",
+      "max_output_tokens",
+      "output",
       "profile_id",
       "provider",
-      "proxy"
+      "proxy",
+      "top_provider"
+    ]
+  },
+  {
+    "operation": "preview-llm-policy",
+    "method": "POST",
+    "path": "/api/llm/policy",
+    "handler": "previewLLMPolicy",
+    "source": "server/llm_policy_preview.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "base_url",
+      "provider",
+      "session_header_key"
     ]
   },
   {
@@ -1344,6 +1577,18 @@
     "body_field_hints": [
       "-",
       "api_key",
+      "clear_custom_headers",
+      "custom_headers",
+      "extra_body",
+      "price_cache_read_per_m",
+      "price_cache_write_per_m",
+      "price_input_per_m",
+      "price_output_per_m",
+      "prompt_cache_key_mode",
+      "request_timeout_seconds",
+      "session_header_key",
+      "session_header_mode",
+      "session_recovery_mode",
       "streaming"
     ]
   },
@@ -1357,6 +1602,15 @@
     "body_field_hints": [
       "id"
     ]
+  },
+  {
+    "operation": "reload-active-profile",
+    "method": "POST",
+    "path": "/api/llm/profiles/reload",
+    "handler": "pgReloadActiveProfile",
+    "source": "server/server_mgmt.go",
+    "query_hints": [],
+    "body_field_hints": []
   },
   {
     "operation": "delete-profile",
@@ -1450,14 +1704,22 @@
     "body_field_hints": [
       "api_key",
       "base_url",
+      "custom_headers",
+      "extra_body",
+      "max_tokens_field",
       "model",
       "profile_id",
+      "prompt_cache_key_mode",
       "provider",
       "proxy",
       "reasoning_effort",
+      "request_timeout_seconds",
       "session_header_key",
+      "session_header_mode",
+      "session_recovery_mode",
       "streaming",
-      "thinking_type"
+      "thinking_type",
+      "user_agent"
     ]
   },
   {
@@ -1490,9 +1752,7 @@
     "path": "/api/logs/stream",
     "handler": "streamLogs",
     "source": "server/server.go",
-    "query_hints": [
-      "since"
-    ],
+    "query_hints": [],
     "body_field_hints": []
   },
   {
@@ -1537,6 +1797,15 @@
     "path": "/api/mcp/{id}/tools",
     "handler": "pgMCPTools",
     "source": "server/server_mgmt.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "me",
+    "method": "GET",
+    "path": "/api/me",
+    "handler": "me",
+    "source": "server/principal.go",
     "query_hints": [],
     "body_field_hints": []
   },
@@ -1633,6 +1902,77 @@
     "body_field_hints": []
   },
   {
+    "operation": "proxy-pool-list",
+    "method": "GET",
+    "path": "/api/proxy-pool",
+    "handler": "proxyPoolList",
+    "source": "server/proxy_pool.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "proxy-pool-create",
+    "method": "POST",
+    "path": "/api/proxy-pool",
+    "handler": "proxyPoolCreate",
+    "source": "server/proxy_pool.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "address",
+      "enabled",
+      "label"
+    ]
+  },
+  {
+    "operation": "proxy-pool-delete",
+    "method": "DELETE",
+    "path": "/api/proxy-pool/{id}",
+    "handler": "proxyPoolDelete",
+    "source": "server/proxy_pool.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "proxy-pool-update",
+    "method": "PATCH",
+    "path": "/api/proxy-pool/{id}",
+    "handler": "proxyPoolUpdate",
+    "source": "server/proxy_pool.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "address",
+      "enabled",
+      "label"
+    ]
+  },
+  {
+    "operation": "proxy-pool-activate",
+    "method": "POST",
+    "path": "/api/proxy-pool/{id}/activate",
+    "handler": "proxyPoolActivate",
+    "source": "server/proxy_pool.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "proxy-pool-check",
+    "method": "POST",
+    "path": "/api/proxy-pool/{id}/check",
+    "handler": "proxyPoolCheck",
+    "source": "server/proxy_check.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "ready",
+    "method": "GET",
+    "path": "/api/ready",
+    "handler": "ready",
+    "source": "server/ready.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
     "operation": "get-report",
     "method": "GET",
     "path": "/api/report",
@@ -1665,23 +2005,78 @@
       "constraints_inject_planner",
       "constraints_inject_worker",
       "global_proxy",
+      "keenable_search_api_key",
       "llm_pool_bind_fallback",
       "llm_pool_enabled",
       "llm_record",
       "noa_compaction",
-      "notify_digest_interval_min",
-      "notify_enabled",
-      "notify_public_base_url",
+      "noise_profile",
+      "proxy_check_url",
       "python_interpreter",
       "task_concurrency_enabled",
       "task_concurrency_limit",
       "tavily_search_api_key",
       "traffic_capture",
+      "traffic_retention_days",
+      "triage_min_confidence",
+      "triage_profile_id",
       "web_search_backend",
       "web_search_enabled",
       "web_search_proxy",
       "workers"
     ]
+  },
+  {
+    "operation": "get-dns-log",
+    "method": "GET",
+    "path": "/api/settings/dnslog",
+    "handler": "getDNSLog",
+    "source": "server/dnslog.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "put-dns-log",
+    "method": "PUT",
+    "path": "/api/settings/dnslog",
+    "handler": "putDNSLog",
+    "source": "server/dnslog.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "domain",
+      "enabled",
+      "server",
+      "token"
+    ]
+  },
+  {
+    "operation": "test-dns-log",
+    "method": "POST",
+    "path": "/api/settings/dnslog/test",
+    "handler": "testDNSLog",
+    "source": "server/dnslog.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "test-global-proxy",
+    "method": "POST",
+    "path": "/api/settings/global-proxy/test",
+    "handler": "testGlobalProxy",
+    "source": "server/server.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "global_proxy"
+    ]
+  },
+  {
+    "operation": "noise-status",
+    "method": "GET",
+    "path": "/api/settings/noise",
+    "handler": "noiseStatus",
+    "source": "server/noise.go",
+    "query_hints": [],
+    "body_field_hints": []
   },
   {
     "operation": "detect-python",
@@ -1693,6 +2088,26 @@
     "body_field_hints": []
   },
   {
+    "operation": "get-ssrf-verification",
+    "method": "GET",
+    "path": "/api/settings/ssrf-verification",
+    "handler": "getSSRFVerification",
+    "source": "server/ssrf_verification.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "put-ssrf-verification",
+    "method": "PUT",
+    "path": "/api/settings/ssrf-verification",
+    "handler": "putSSRFVerification",
+    "source": "server/ssrf_verification.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "url"
+    ]
+  },
+  {
     "operation": "test-web-search",
     "method": "POST",
     "path": "/api/settings/web-search/test",
@@ -1701,6 +2116,7 @@
     "query_hints": [],
     "body_field_hints": [
       "brave_search_api_key",
+      "keenable_search_api_key",
       "tavily_search_api_key",
       "web_search_backend",
       "web_search_proxy"
@@ -1722,6 +2138,17 @@
     "handler": "sideEvents",
     "source": "server/side_questions.go",
     "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "skill-gaps",
+    "method": "GET",
+    "path": "/api/skill-gaps",
+    "handler": "skillGaps",
+    "source": "server/skill_gaps.go",
+    "query_hints": [
+      "limit"
+    ],
     "body_field_hints": []
   },
   {
@@ -1866,63 +2293,6 @@
     "body_field_hints": []
   },
   {
-    "operation": "fofa-config-get",
-    "method": "GET",
-    "path": "/api/sync/fofa/config",
-    "handler": "fofaConfigGet",
-    "source": "server/sync_fofa.go",
-    "query_hints": [],
-    "body_field_hints": []
-  },
-  {
-    "operation": "fofa-config-set",
-    "method": "POST",
-    "path": "/api/sync/fofa/config",
-    "handler": "fofaConfigSet",
-    "source": "server/sync_fofa.go",
-    "query_hints": [],
-    "body_field_hints": [
-      "api_key",
-      "base_url",
-      "email",
-      "endpoint"
-    ]
-  },
-  {
-    "operation": "fofa-import",
-    "method": "POST",
-    "path": "/api/sync/fofa/import",
-    "handler": "fofaImport",
-    "source": "server/sync_fofa.go",
-    "query_hints": [],
-    "body_field_hints": [
-      "company_name",
-      "create_company",
-      "query",
-      "size"
-    ]
-  },
-  {
-    "operation": "fofa-preview",
-    "method": "POST",
-    "path": "/api/sync/fofa/preview",
-    "handler": "fofaPreview",
-    "source": "server/sync_fofa.go",
-    "query_hints": [],
-    "body_field_hints": [
-      "query"
-    ]
-  },
-  {
-    "operation": "fofa-quota",
-    "method": "GET",
-    "path": "/api/sync/fofa/quota",
-    "handler": "fofaQuota",
-    "source": "server/sync_fofa.go",
-    "query_hints": [],
-    "body_field_hints": []
-  },
-  {
     "operation": "sync-ss-datasource",
     "method": "POST",
     "path": "/api/sync/scopesentry/datasource",
@@ -1940,9 +2310,7 @@
     "path": "/api/sync/scopesentry/projects",
     "handler": "syncSSProjects",
     "source": "server/sync_scopesentry.go",
-    "query_hints": [
-      "search"
-    ],
+    "query_hints": [],
     "body_field_hints": [
       "result",
       "tag"
@@ -1978,12 +2346,48 @@
     "path": "/api/sync/scopesentry/tasks",
     "handler": "syncSSTasks",
     "source": "server/sync_scopesentry.go",
-    "query_hints": [
-      "search"
-    ],
+    "query_hints": [],
     "body_field_hints": [
       "list"
     ]
+  },
+  {
+    "operation": "target-gate-get-exemptions",
+    "method": "GET",
+    "path": "/api/target-gate/exemptions",
+    "handler": "targetGateGetExemptions",
+    "source": "server/intercept.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "target-gate-set-exemptions",
+    "method": "PUT",
+    "path": "/api/target-gate/exemptions",
+    "handler": "targetGateSetExemptions",
+    "source": "server/intercept.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "exemptions"
+    ]
+  },
+  {
+    "operation": "target-gate-exemption-history",
+    "method": "GET",
+    "path": "/api/target-gate/exemptions/history",
+    "handler": "targetGateExemptionHistory",
+    "source": "server/intercept.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "target-gate-posture",
+    "method": "GET",
+    "path": "/api/target-gate/posture",
+    "handler": "targetGatePosture",
+    "source": "server/target_gate_posture.go",
+    "query_hints": [],
+    "body_field_hints": []
   },
   {
     "operation": "list-task-archives",
@@ -2134,7 +2538,10 @@
     "path": "/api/tasks",
     "handler": "listTasks",
     "source": "server/server.go",
-    "query_hints": [],
+    "query_hints": [
+      "company",
+      "goal"
+    ],
     "body_field_hints": []
   },
   {
@@ -2145,19 +2552,31 @@
     "source": "server/server.go",
     "query_hints": [],
     "body_field_hints": [
+      "bootstrap_grace_seconds",
       "category_id",
       "company_ids",
       "coverage_enabled",
+      "coverage_profile",
+      "coverage_risk_classes",
+      "credentials",
       "description",
+      "escalation_llm_profile_id",
       "goal",
+      "hypothesis_branches",
       "intercept_rules",
       "llm_profile_id",
       "llm_profile_ids",
+      "llm_rotate",
       "name",
       "plan_heartbeat_seconds",
+      "plan_quiet_mode",
       "seed_first_intent",
+      "skip_goal_decomposition",
       "source_task_ids",
-      "timeout_seconds"
+      "target_gate",
+      "task_mode",
+      "timeout_seconds",
+      "turbo"
     ]
   },
   {
@@ -2197,6 +2616,17 @@
     ]
   },
   {
+    "operation": "search-task-goals",
+    "method": "GET",
+    "path": "/api/tasks/search",
+    "handler": "searchTaskGoals",
+    "source": "server/task_list.go",
+    "query_hints": [
+      "q"
+    ],
+    "body_field_hints": []
+  },
+  {
     "operation": "delete-task",
     "method": "DELETE",
     "path": "/api/tasks/{id}",
@@ -2223,7 +2653,10 @@
     "query_hints": [],
     "body_field_hints": [
       "name",
-      "pinned"
+      "pinned",
+      "plan_quiet_mode",
+      "target_gate",
+      "turbo"
     ]
   },
   {
@@ -2355,10 +2788,7 @@
     "handler": "addConstraint",
     "source": "server/constraints_api.go",
     "query_hints": [],
-    "body_field_hints": [
-      "kind",
-      "text"
-    ]
+    "body_field_hints": []
   },
   {
     "operation": "delete-constraint",
@@ -2376,10 +2806,7 @@
     "handler": "editConstraint",
     "source": "server/constraints_api.go",
     "query_hints": [],
-    "body_field_hints": [
-      "kind",
-      "text"
-    ]
+    "body_field_hints": []
   },
   {
     "operation": "control",
@@ -2409,6 +2836,116 @@
     "source": "server/server.go",
     "query_hints": [],
     "body_field_hints": []
+  },
+  {
+    "operation": "task-coverage-frontier",
+    "method": "GET",
+    "path": "/api/tasks/{id}/coverage/frontier",
+    "handler": "taskCoverageFrontier",
+    "source": "server/coverage_frontier.go",
+    "query_hints": [
+      "limit"
+    ],
+    "body_field_hints": []
+  },
+  {
+    "operation": "waive-task-coverage-frontier",
+    "method": "POST",
+    "path": "/api/tasks/{id}/coverage/waive",
+    "handler": "waiveTaskCoverageFrontier",
+    "source": "server/coverage_frontier.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "cells",
+      "reason"
+    ]
+  },
+  {
+    "operation": "list-task-credentials",
+    "method": "GET",
+    "path": "/api/tasks/{id}/credentials",
+    "handler": "listTaskCredentials",
+    "source": "server/task_credentials.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "add-task-credential",
+    "method": "POST",
+    "path": "/api/tasks/{id}/credentials",
+    "handler": "addTaskCredential",
+    "source": "server/task_credentials.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "domain",
+      "note",
+      "password",
+      "username"
+    ]
+  },
+  {
+    "operation": "delete-task-credential",
+    "method": "DELETE",
+    "path": "/api/tasks/{id}/credentials/{cid}",
+    "handler": "deleteTaskCredential",
+    "source": "server/task_credentials.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "task-dreamer-candidates",
+    "method": "GET",
+    "path": "/api/tasks/{id}/dreamer/candidates",
+    "handler": "taskDreamerCandidates",
+    "source": "server/dreamer.go",
+    "query_hints": [
+      "before"
+    ],
+    "body_field_hints": []
+  },
+  {
+    "operation": "get-tasks-id-dreamer-settings",
+    "method": "GET",
+    "path": "/api/tasks/{id}/dreamer/settings",
+    "handler": "taskDreamerSettings",
+    "source": "server/dreamer_background.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "enabled",
+      "revision"
+    ]
+  },
+  {
+    "operation": "put-tasks-id-dreamer-settings",
+    "method": "PUT",
+    "path": "/api/tasks/{id}/dreamer/settings",
+    "handler": "taskDreamerSettings",
+    "source": "server/dreamer_background.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "enabled",
+      "revision"
+    ]
+  },
+  {
+    "operation": "task-egress",
+    "method": "GET",
+    "path": "/api/tasks/{id}/egress",
+    "handler": "taskEgress",
+    "source": "server/task_egress.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "extend-task-handler",
+    "method": "POST",
+    "path": "/api/tasks/{id}/extend",
+    "handler": "extendTaskHandler",
+    "source": "server/server.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "seconds"
+    ]
   },
   {
     "operation": "list-goals",
@@ -2448,6 +2985,8 @@
     "source": "server/goals_api.go",
     "query_hints": [],
     "body_field_hints": [
+      "reason",
+      "state",
       "text",
       "vulnclass"
     ]
@@ -2606,6 +3145,33 @@
     ]
   },
   {
+    "operation": "task-jepa",
+    "method": "GET",
+    "path": "/api/tasks/{id}/jepa",
+    "handler": "taskJepa",
+    "source": "server/jepa.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "task-lessons",
+    "method": "GET",
+    "path": "/api/tasks/{id}/lessons",
+    "handler": "taskLessons",
+    "source": "server/lessons.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "extract-task-lessons",
+    "method": "POST",
+    "path": "/api/tasks/{id}/lessons/extract",
+    "handler": "extractTaskLessons",
+    "source": "server/lessons.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
     "operation": "update-task-llm-profiles",
     "method": "PUT",
     "path": "/api/tasks/{id}/llm",
@@ -2614,7 +3180,8 @@
     "query_hints": [],
     "body_field_hints": [
       "active_llm_profile_id",
-      "llm_profile_ids"
+      "llm_profile_ids",
+      "llm_rotate"
     ]
   },
   {
@@ -2625,6 +3192,58 @@
     "source": "server/task_resolution.go",
     "query_hints": [],
     "body_field_hints": []
+  },
+  {
+    "operation": "task-outcome",
+    "method": "GET",
+    "path": "/api/tasks/{id}/outcome",
+    "handler": "taskOutcome",
+    "source": "server/task_outcome.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "task-path-scope-list",
+    "method": "GET",
+    "path": "/api/tasks/{id}/path-scope",
+    "handler": "taskPathScopeList",
+    "source": "server/server.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "task-path-scope-add",
+    "method": "POST",
+    "path": "/api/tasks/{id}/path-scope",
+    "handler": "taskPathScopeAdd",
+    "source": "server/server.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "access",
+      "path",
+      "reason"
+    ]
+  },
+  {
+    "operation": "task-path-scope-delete",
+    "method": "DELETE",
+    "path": "/api/tasks/{id}/path-scope/{row}",
+    "handler": "taskPathScopeDelete",
+    "source": "server/server.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "retarget-task-handler",
+    "method": "POST",
+    "path": "/api/tasks/{id}/retarget",
+    "handler": "retargetTaskHandler",
+    "source": "server/retarget.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "new_base_url",
+      "old_host"
+    ]
   },
   {
     "operation": "task-scope-list",
@@ -2653,6 +3272,33 @@
     "method": "DELETE",
     "path": "/api/tasks/{id}/scope/{sid}",
     "handler": "taskScopeDelete",
+    "source": "server/server.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "task-list-target-pins",
+    "method": "GET",
+    "path": "/api/tasks/{id}/target-pins",
+    "handler": "taskListTargetPins",
+    "source": "server/intercept.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "task-revoke-target-pin",
+    "method": "POST",
+    "path": "/api/tasks/{id}/target-pins/{pid}/revoke",
+    "handler": "taskRevokeTargetPin",
+    "source": "server/intercept.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "clear-task-timeout-handler",
+    "method": "DELETE",
+    "path": "/api/tasks/{id}/timeout",
+    "handler": "clearTaskTimeoutHandler",
     "source": "server/server.go",
     "query_hints": [],
     "body_field_hints": []
@@ -2724,6 +3370,7 @@
     "query_hints": [],
     "body_field_hints": [
       "exec",
+      "key",
       "kind",
       "params"
     ]
@@ -2796,18 +3443,7 @@
     "handler": "getTraffic",
     "source": "server/server.go",
     "query_hints": [
-      "body",
-      "host",
-      "method",
-      "order",
-      "page",
-      "path",
-      "q",
-      "resp_max",
-      "resp_min",
-      "size",
-      "sort",
-      "status"
+      "company"
     ],
     "body_field_hints": []
   },
@@ -2843,6 +3479,122 @@
     "body_field_hints": []
   },
   {
+    "operation": "export-traffic-har",
+    "method": "GET",
+    "path": "/api/traffic/export/har",
+    "handler": "exportTrafficHAR",
+    "source": "server/traffic_har.go",
+    "query_hints": [
+      "company"
+    ],
+    "body_field_hints": []
+  },
+  {
+    "operation": "tamper-list-hooks",
+    "method": "GET",
+    "path": "/api/traffic/hooks",
+    "handler": "tamperListHooks",
+    "source": "server/traffic_hooks.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "tamper-create-hook",
+    "method": "POST",
+    "path": "/api/traffic/hooks",
+    "handler": "tamperCreateHook",
+    "source": "server/traffic_hooks.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "enabled",
+      "matchers",
+      "name",
+      "note",
+      "phase",
+      "priority",
+      "source"
+    ]
+  },
+  {
+    "operation": "tamper-dry-run-hook",
+    "method": "POST",
+    "path": "/api/traffic/hooks/dry-run",
+    "handler": "tamperDryRunHook",
+    "source": "server/traffic_hooks.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "body",
+      "headers",
+      "hook_id",
+      "matchers",
+      "method",
+      "name",
+      "phase",
+      "request",
+      "response",
+      "source",
+      "status",
+      "url"
+    ]
+  },
+  {
+    "operation": "tamper-delete-hook",
+    "method": "DELETE",
+    "path": "/api/traffic/hooks/{id}",
+    "handler": "tamperDeleteHook",
+    "source": "server/traffic_hooks.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "tamper-update-hook",
+    "method": "PUT",
+    "path": "/api/traffic/hooks/{id}",
+    "handler": "tamperUpdateHook",
+    "source": "server/traffic_hooks.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "enabled",
+      "matchers",
+      "name",
+      "note",
+      "phase",
+      "priority",
+      "source"
+    ]
+  },
+  {
+    "operation": "tamper-rollback-hook",
+    "method": "POST",
+    "path": "/api/traffic/hooks/{id}/rollback",
+    "handler": "tamperRollbackHook",
+    "source": "server/traffic_hooks.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "version"
+    ]
+  },
+  {
+    "operation": "tamper-toggle-hook",
+    "method": "POST",
+    "path": "/api/traffic/hooks/{id}/toggle",
+    "handler": "tamperToggleHook",
+    "source": "server/traffic_hooks.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "enabled"
+    ]
+  },
+  {
+    "operation": "tamper-list-hook-versions",
+    "method": "GET",
+    "path": "/api/traffic/hooks/{id}/versions",
+    "handler": "tamperListHookVersions",
+    "source": "server/traffic_hooks.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
     "operation": "delete-traffic-hosts",
     "method": "DELETE",
     "path": "/api/traffic/hosts",
@@ -2860,6 +3612,128 @@
     "handler": "getTrafficHosts",
     "source": "server/server.go",
     "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "import-traffic-har",
+    "method": "POST",
+    "path": "/api/traffic/import/har",
+    "handler": "importTrafficHAR",
+    "source": "server/traffic_har.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "ingest-traffic",
+    "method": "POST",
+    "path": "/api/traffic/ingest",
+    "handler": "ingestTraffic",
+    "source": "server/traffic_ingest.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "exchanges"
+    ]
+  },
+  {
+    "operation": "replay-traffic",
+    "method": "POST",
+    "path": "/api/traffic/replay",
+    "handler": "replayTraffic",
+    "source": "server/server.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "apply_rules",
+      "body",
+      "body_base64",
+      "headers",
+      "method",
+      "url"
+    ]
+  },
+  {
+    "operation": "prune-traffic-retention",
+    "method": "POST",
+    "path": "/api/traffic/retention/run",
+    "handler": "pruneTrafficRetention",
+    "source": "server/traffic_retention.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "rewrite-list-rules",
+    "method": "GET",
+    "path": "/api/traffic/rewrite-rules",
+    "handler": "rewriteListRules",
+    "source": "server/traffic_rewrite.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "rewrite-create-rule",
+    "method": "POST",
+    "path": "/api/traffic/rewrite-rules",
+    "handler": "rewriteCreateRule",
+    "source": "server/traffic_rewrite.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "actions",
+      "enabled",
+      "matchers",
+      "name",
+      "note",
+      "phase",
+      "priority"
+    ]
+  },
+  {
+    "operation": "rewrite-delete-rule",
+    "method": "DELETE",
+    "path": "/api/traffic/rewrite-rules/{id}",
+    "handler": "rewriteDeleteRule",
+    "source": "server/traffic_rewrite.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "rewrite-update-rule",
+    "method": "PUT",
+    "path": "/api/traffic/rewrite-rules/{id}",
+    "handler": "rewriteUpdateRule",
+    "source": "server/traffic_rewrite.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "actions",
+      "enabled",
+      "matchers",
+      "name",
+      "note",
+      "phase",
+      "priority"
+    ]
+  },
+  {
+    "operation": "rewrite-toggle-rule",
+    "method": "POST",
+    "path": "/api/traffic/rewrite-rules/{id}/toggle",
+    "handler": "rewriteToggleRule",
+    "source": "server/traffic_rewrite.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "enabled"
+    ]
+  },
+  {
+    "operation": "get-traffic-stream",
+    "method": "GET",
+    "path": "/api/traffic/stream",
+    "handler": "getTrafficStream",
+    "source": "server/server.go",
+    "query_hints": [
+      "direction",
+      "exchange",
+      "limit",
+      "offset"
+    ],
     "body_field_hints": []
   },
   {
@@ -2896,40 +3770,65 @@
     ]
   },
   {
-    "operation": "update-apply",
+    "operation": "chunk-upload-init",
     "method": "POST",
-    "path": "/api/update/apply",
-    "handler": "updateApply",
-    "source": "server/update.go",
+    "path": "/api/uploads/init",
+    "handler": "chunkUploadInit",
+    "source": "server/chunkupload.go",
+    "query_hints": [],
+    "body_field_hints": [
+      "chunkSize",
+      "filename",
+      "id",
+      "path",
+      "scope",
+      "sha256",
+      "target",
+      "totalSize"
+    ]
+  },
+  {
+    "operation": "chunk-upload-cancel",
+    "method": "DELETE",
+    "path": "/api/uploads/{id}",
+    "handler": "chunkUploadCancel",
+    "source": "server/chunkupload.go",
     "query_hints": [],
     "body_field_hints": []
   },
   {
-    "operation": "update-check",
+    "operation": "chunk-upload-status",
     "method": "GET",
-    "path": "/api/update/check",
-    "handler": "updateCheck",
-    "source": "server/update.go",
-    "query_hints": [
-      "force"
-    ],
-    "body_field_hints": []
-  },
-  {
-    "operation": "update-rollback",
-    "method": "POST",
-    "path": "/api/update/rollback",
-    "handler": "updateRollback",
-    "source": "server/update.go",
+    "path": "/api/uploads/{id}",
+    "handler": "chunkUploadStatus",
+    "source": "server/chunkupload.go",
     "query_hints": [],
     "body_field_hints": []
   },
   {
-    "operation": "update-stream",
-    "method": "GET",
-    "path": "/api/update/stream",
-    "handler": "updateStream",
-    "source": "server/update.go",
+    "operation": "post-uploads-id-chunks-index",
+    "method": "POST",
+    "path": "/api/uploads/{id}/chunks/{index}",
+    "handler": "chunkUploadPut",
+    "source": "server/chunkupload.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "put-uploads-id-chunks-index",
+    "method": "PUT",
+    "path": "/api/uploads/{id}/chunks/{index}",
+    "handler": "chunkUploadPut",
+    "source": "server/chunkupload.go",
+    "query_hints": [],
+    "body_field_hints": []
+  },
+  {
+    "operation": "chunk-upload-complete",
+    "method": "POST",
+    "path": "/api/uploads/{id}/complete",
+    "handler": "chunkUploadComplete",
+    "source": "server/chunkupload.go",
     "query_hints": [],
     "body_field_hints": []
   },

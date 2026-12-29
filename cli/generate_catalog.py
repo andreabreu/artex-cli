@@ -45,12 +45,16 @@ def catalog(root=ROOT):
                            handler=handler, source=str(src.relative_to(root)),
                            query_hints=queries, body_field_hints=fields))
 
-    literal = r'mux\.HandleFunc\("(GET|POST|PUT|PATCH|DELETE) (/api/[^" ]+)"\s*,\s*s\.(\w+)\)'
-    computed_traffic = r'mux\.HandleFunc\("(\w+) "\+base(?:\+"([^"]+)")?, s\.(\w+)\)'
-    computed_side = 'mux.HandleFunc(method+" "+route.path+"/side-questions",'
+    literal = r'(?:mux\.HandleFunc\(|s\.handle\(\s*mux\s*,\s*)"(GET|POST|PUT|PATCH|DELETE) (/api/[^" ]+)"\s*,\s*(?:perm\.\w+\s*,\s*)?s\.(\w+)\)'
+    computed_traffic = r'(?:mux\.HandleFunc\(|s\.handle\(\s*mux\s*,\s*)"(\w+) "\+base(?:\+"([^"]+)")?\s*,\s*(?:perm\.\w+\s*,\s*)?s\.(\w+)\)'
+    computed_side = 'route.path+"/side-questions",'
     for path, source in sources.items():
         for line in source.splitlines():
-            if "mux.HandleFunc(" in line and not re.search(literal, line):
+            has_reg = (
+                ("mux.HandleFunc(" in line and path.name != "routes.go")
+                or ("s.handle(" in line and not line.lstrip().startswith("//") and "func (s *Server) handle(" not in line)
+            )
+            if has_reg and not re.search(literal, line):
                 known = (path.name == "finding_traffic.go" and re.search(computed_traffic, line)) or (path.name == "side_questions.go" and computed_side in line)
                 assert known, f"Unrecognized route registration in {path.name}: {line.strip()}"
         for m in re.finditer(literal, source):
