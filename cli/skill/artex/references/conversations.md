@@ -1,46 +1,46 @@
-# 会话与交互
+# Conversations & Interaction
 
-向任务主 Agent 发指令、管理独立 Agent 会话、附加文件或使用旁路问答时读本文件。Worker 干预见 [任务与执行](tasks.md)。
+Read this file when messaging a task's main agent, managing standalone agent conversations, uploading attachments, or using side questions. For worker intervention, see [Tasks & Execution](tasks.md).
 
-## 任务主 Agent
+## Task Main Agent
 
 ```bash
 artexctl tasks sessions --task 123
-artexctl tasks chat --task 123 --message '用户授权的任务指令' --timeout 600
+artexctl tasks chat --task 123 --message 'Authorized task instruction' --timeout 600
 artexctl tasks stop-chat 123
 artexctl tasks new-session --task 123
 ```
 
-始终显式传 task ID。任务主对话和 planner/worker 暂停状态独立；不要把向暂停任务发消息视为纯只读操作。new-session 新建主会话分段，原任务资产、目标和图谱仍保留；指定历史分段可在聊天 JSON 中传 `seg`。
+Always pass an explicit `task ID`. Main task chat is independent of planner/worker pause state—do not treat messaging a paused task as a pure read-only action. `new-session` starts a new main session segment while keeping existing task assets, goals, and graphs; pass `seg` in the chat JSON to target a historical segment.
 
-## 独立 Agent 会话
+## Standalone Agent Conversations
 
-先从 `agents list` 获取实际 agent key，再创建会话，不假定一定存在名为 chat 的 Agent。
+Fetch actual agent keys from `agents list` before creating a conversation—never assume an agent named `chat` exists.
 
 ```bash
 artexctl conversations list
-artexctl conversations create --agent-key AGENT_KEY --title '授权项目讨论'
-artexctl conversations send 456 --message '用户授权的操作指令' --timeout 600
+artexctl conversations create --agent-key AGENT_KEY --title 'Authorized project discussion'
+artexctl conversations send 456 --message 'Authorized instruction' --timeout 600
 artexctl conversations messages 456 --limit 100
 artexctl conversations messages 456 -q since=CURSOR
 artexctl conversations stop 456
 ```
 
-conversation ID 独立于 task ID。send 是异步提交；继续读取 messages 的 `items`、`running` 和 cursor，直到本轮完成或需要处理阻塞。初次读取无 since 是最新历史页，向前翻页用 `-q before=ID`；增量跟进用 since。
+`conversation ID` is independent of `task ID`. `send` submits asynchronously; poll `messages` for `items`, `running`, and `cursor` until the turn finishes or a blocker needs handling. An initial `messages` call without `since` returns the latest page; paginate backward with `-q before=ID` and follow updates with `since`.
 
-改标题/配置绑定使用 `conversations update/profile`，批量删除与单条消息详情可从 `api list conversation` 发现。
+Update titles/profile bindings with `conversations update/profile`, and discover batch delete or single-message details via `api list conversation`.
 
-## 附件
+## Attachments
 
 ```bash
 artexctl api call chat-upload -q scope=task -q id=123 --form file=@notes.txt
-# 独立会话改为 scope=session、id=对应 conversation ID
+# For standalone conversations, use scope=session and id=<conversation ID>
 ```
 
-上传返回 attachments 数组；将它与 message 一起放入后续聊天 JSON：任务用 `tasks chat --task ID --data @message.json`，独立会话用 `conversations send ID --data @message.json`。使用返回的路径，不自行拼接服务器绝对路径。
+The upload returns an `attachments` array; include it alongside `message` in the subsequent chat JSON (`tasks chat --task ID --data @message.json` or `conversations send ID --data @message.json`). Use the returned paths—never fabricate server absolute paths.
 
-## 旁路问答
+## Side Questions
 
-用 `api list side-questions` 找到 task 主会话、worker 或 conversation 的接口，再 `api describe OPERATION`。POST 请求包含 `question` 和 `client_request_id`（建议 UUID）；同一请求重试保留相同 ID 和问题。需要已有主 Agent 上下文快照，否则服务返回 409。
+Find the endpoints for task main sessions, workers, or conversations via `api list side-questions`, then inspect them with `api describe OPERATION`. POST requests require `question` and `client_request_id` (UUID recommended); keep the same ID and question when retrying a request. An existing main agent context snapshot is required, otherwise the server returns `409`.
 
-GET 读取历史、current、snapshot；POST 提交后按返回的请求 ID 读取 `side-events`，停止用 `cancel-side-request`。DELETE 清理该父会话的旁路历史。不要混用父会话 ID 和 side request ID，也不要把清理历史当成普通读取。
+Use GET for history, `current`, and `snapshot`; after POST, stream `side-events` by the returned request ID or stop with `cancel-side-request`. DELETE clears the parent session's side-question history. Never mix up parent session IDs and side request IDs, and never treat clearing history as a read operation.

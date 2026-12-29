@@ -1,72 +1,163 @@
 # artex-cli
 
-ARTEX 平台的管理 CLI（`artexctl`）与配套 Agent Skill。
+Standalone management CLI (`artexctl`) and Agent Skill for the **ARTEX** autonomous penetration testing platform.
 
-[ARTEX](https://github.com/EnglandLobster/ARTEX-latest) 是一个自主漏洞挖掘 Agent 平台（Go 后端 + Web UI）。本仓库提供与后端 HTTP API 交互的独立客户端：
+`artexctl` connects directly to the ARTEX Go backend over HTTP/HTTPS or an automatic SSH tunnel—giving operators, CI/CD pipelines, and AI coding agents full terminal control over tasks, sessions, findings, traffic evidence, approvals, assets, and platform configuration without needing the web UI.
 
-- **零依赖**：Python 3.10+ 标准库实现，无 pip 依赖；构建产物是单文件 zipapp，拷贝到任何 Python 3.10+ 主机即可执行
-- **SSH 隧道传输**：`--ssh` 自动建立/清理本地转发，无需为后端开放公网端口，HTTP_PROXY 不影响隧道流量
-- **完整 API 目录**：内置 266 个后端接口的路由清单（`api list` / `api describe` / `api call`），新接口可用 `api request` 直接调用
-- **凭据安全**：token 以 0600 权限保存；key-login 在密钥所在机器签发、签名密钥不离开服务器；自动续期仅对后端明确拦截的 401 重试一次
-- **流式与文件**：SSE 自动转 NDJSON（支持 `--max-events` / `--duration` / 断线续读），multipart 磁盘暂存支持大文件上传
-- **Agent Skill**：`cli/skill/artex` 是给外部 Agent（Claude Code、ZCode 等）的操作手册，安装后 Agent 即可按文档驱动本 CLI
+---
 
-## 快速开始
+## Key Features
+
+- **Zero Dependencies**: Built exclusively with the Python 3.10+ standard library (no `pip install` required). Builds into a single portable `zipapp` binary (`dist/artexctl`).
+- **Built-in SSH Tunneling**: Pass `--ssh <host>` to automatically open and tear down a local port-forward to a remote ARTEX listener—no need to expose backend ports publicly, and immune to local `HTTP_PROXY` interference.
+- **Full 266-Endpoint API Catalog**: Covers the entire backend surface (`api list`, `api describe`, `api call`), plus `api request` for calling newer or custom routes on the fly.
+- **Secure Credentials & Auto-Renewal**:
+  - Stores tokens with `0600` file permissions.
+  - Supports `auth key-login` (signs HS256 tokens directly on the server holding `jwt.key` so the signing key never leaves the host) with automatic token renewal and single-retry recovery on key rotation.
+- **Streaming & Large File Transfers**: Converts SSE event streams to clean NDJSON (`--max-events`, `--duration`, and `Last-Event-ID` / `since` resumption) and stages multipart uploads on disk.
+- **Agent-Ready**: Includes an on-demand **Agent Skill** (`cli/skill/artex`) for Claude Code, Codex, ZCode, and compatible AI assistants, plus structured JSON `stdout` and `stderr`.
+
+---
+
+## Quick Start
 
 ```bash
 git clone https://github.com/EnglandLobster/artex-cli.git
 cd artex-cli
 
-# 源码直接使用
+# 1. Run directly from source
 python3 bin/artexctl --help
 
-# 本机安装：~/.local/bin/artexctl + ~/.agents/skills/artex
+# 2. Or install locally (~/.local/bin/artexctl + ~/.agents/skills/artex)
 python3 cli/install.py
 
-# 安装到远端服务器（任意 SSH 别名）：/opt/artex-cli + /usr/local/bin + 远端 skill
+# 3. Or install onto a remote server over SSH (/opt/artex-cli + /usr/local/bin/artexctl)
 python3 cli/install.py --ssh myvps
+```
 
-# 连接远端已有后端
+> **Note:** Make sure `~/.local/bin` is in your `PATH` when installing locally. This repository only installs the standalone client and Agent Skill—it does not deploy or modify the ARTEX backend itself (see [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX)).
+
+### Connect & Authenticate
+
+```bash
+# Configure a profile over SSH (or pass --url https://your-artex-host directly)
 artexctl profile set myvps --ssh myvps --url http://127.0.0.1:8787
 artexctl --profile myvps auth login
 artexctl profile use myvps
+
+# Verify connectivity
+artexctl health
 artexctl tasks list
 ```
 
-后端由 [ARTEX 主仓库](https://github.com/EnglandLobster/ARTEX-latest)启动，本客户端不部署、不修改后端。
+For automated/admin workflows on a host where you have filesystem access to `jwt.key`:
+
+```bash
+artexctl --profile myvps auth key-login --key-file /opt/artex/jwt.key
+```
+
+---
+
+## Common Workflows
+
+### Tasks & Execution
+```bash
+artexctl tasks create --data @authorized-task.json
+artexctl tasks get 123
+artexctl tasks events --task 123 --duration 30 -q since=0
+artexctl tasks wait 123 --wait-timeout 600
+artexctl tasks pause 123
+artexctl tasks resume 123
+artexctl tasks report --task 123 -o report.md
+```
+
+### Findings, Retests & Evidence
+```bash
+artexctl findings list --task 123 --severity high
+artexctl findings get 789
+artexctl findings retest 789 --notes 'Patched build v1.2.3; verify within authorized scope'
+artexctl findings export --task 123 --export-format md-zip -o evidence.zip
+```
+
+### Approvals & Workspace
+```bash
+artexctl approvals pending
+artexctl approvals get 42
+artexctl approvals allow 42   # or: artexctl approvals deny 42
+
+artexctl workspace list -q path=tasks/123
+artexctl workspace upload -q path=tasks/123 -F file=@notes.txt
+artexctl workspace download -q path=tasks/123/report.md -o report.md
+```
+
+### Generic API Discovery
+```bash
+artexctl api list findings
+artexctl api describe get-finding
+artexctl api call get-finding --path id=789
+artexctl api request GET /api/tasks
+```
+
+---
 
 ## Agent Skill
 
-`python3 cli/install.py` 会同时把 [cli/skill/artex](cli/skill/artex/SKILL.md) 安装到 `~/.agents/skills/artex`（远端安装则对应远端目录）。Skill 采用按需加载：入口 [SKILL.md](cli/skill/artex/SKILL.md) 按当前任务只引用对应的专题文档（任务、会话、漏洞、资产、审批、平台管理）。
+Running `python3 cli/install.py` automatically installs [`cli/skill/artex`](cli/skill/artex/SKILL.md) into `~/.agents/skills/artex` (or the corresponding remote directory with `--ssh`).
 
-## 文档
+The skill uses progressive loading: [`SKILL.md`](cli/skill/artex/SKILL.md) routes the agent to focused reference guides—covering connection/auth, tasks, conversations, findings/evidence, assets/sync, approvals/rules, and platform administration—only when needed.
 
-- [cli/README.md](cli/README.md) — 安装、认证、常用操作、完整接口用法与退出码
-- [cli/CAPABILITIES.md](cli/CAPABILITIES.md) — CLI 命令到平台能力的完整映射
-- [cli/acceptance.json](cli/acceptance.json) — 真实后端的验收记录（命令、退出码与返回结构）
+---
 
-## 开发
+## Exit Codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Transport or local I/O error |
+| `2` | Invalid arguments or input |
+| `3` | Authentication failure |
+| `4` | HTTP API error |
+| `5` | Task reached terminal `failed` state |
+| `6` | Wait timeout (`tasks wait`) |
+| `130` | Interrupted by user (`Ctrl-C`) |
+
+---
+
+## Documentation
+
+- [`cli/README.md`](cli/README.md) — Detailed installation, authentication, I/O flags, streaming, and maintenance guide
+- [`cli/CAPABILITIES.md`](cli/CAPABILITIES.md) — Full UI-to-CLI capability mapping
+- [`cli/acceptance.json`](cli/acceptance.json) — Acceptance test records against a live backend
+- [`CHANGELOG.md`](CHANGELOG.md) — Release history
+
+---
+
+## Development & Testing
 
 ```bash
-python3 -m unittest discover -s cli/tests -v   # 测试套件（本地 HTTP fixture，不连真实后端）
-python3 cli/build.py                            # 构建 dist/artexctl
+# Run the unit test suite (uses local HTTP fixtures; does not hit a live backend)
+python3 -m unittest discover -s cli/tests -v
+
+# Build the standalone zipapp binary
+python3 cli/build.py
 dist/artexctl --version
 ```
 
-`cli/generate_catalog.py` 从后端源码的路由注册重新生成 API 目录（`cli/artex_cli/catalog.json`）。它需要 [ARTEX 后端源码树](https://github.com/EnglandLobster/ARTEX-latest)，独立检出时用 `--root` 指向后端仓库：
+### Regenerating the API Catalog
+
+`cli/generate_catalog.py` regenerates `cli/artex_cli/catalog.json` from the ARTEX backend Go source tree:
 
 ```bash
-git clone https://github.com/EnglandLobster/ARTEX-latest.git ../ARTEX-latest
-python3 cli/generate_catalog.py --root ../ARTEX-latest          # 重新生成
-python3 cli/generate_catalog.py --root ../ARTEX-latest --check  # 校验是否过期
+python3 cli/generate_catalog.py --root ../ARTEX          # Regenerate catalog
+python3 cli/generate_catalog.py --root ../ARTEX --check  # Verify catalog is up to date
 ```
 
-后端新增接口时可先用 `api request` 直接调用，再重新生成目录。
+---
 
-## 授权使用的提醒
+## Authorized Use Notice
 
-本工具面向已获授权的安全测试与自有平台运维。创建任务、复测、深入等操作会实际驱动 Agent 执行工作，测试目标与范围由操作者自行授权并负责。
+This tool is intended strictly for authorized security assessments and administration of your own ARTEX deployments. Operations such as creating tasks, retesting findings, deepening investigations, or sending agent instructions execute live tasks—always ensure targets and scope are explicitly authorized.
 
 ## License
 
-[AGPL-3.0](LICENSE)，与 ARTEX 主项目一致。
+[AGPL-3.0](LICENSE), matching the upstream ARTEX project.

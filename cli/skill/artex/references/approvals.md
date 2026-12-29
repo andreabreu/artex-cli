@@ -1,8 +1,8 @@
-# 审批与规则
+# Approvals & Rules
 
-处理待审批操作、查看裁决/执行记录、维护全局或任务规则、配置审批裁判时读本文件。
+Read this file when handling pending approvals, reviewing decision/execution history, maintaining global or task rules, or configuring approval judges.
 
-## 单次审批
+## Single Approvals
 
 ```bash
 artexctl approvals pending
@@ -14,11 +14,11 @@ artexctl approvals detail 42
 artexctl approvals execution 42
 ```
 
-决定前读取实际操作、目标、上下文和预期效果，再按用户授权选择 allow/deny；不批量自动放行未知操作。pending ID 与 history ID 按各自返回值使用。
+Before deciding, inspect the actual action, target, context, and expected effect, then choose `allow` or `deny` according to user authorization; never bulk-approve unknown operations. Use `pending` IDs and `history` IDs as returned by their respective endpoints.
 
-审批已被处理时服务可能返回 409，重新读取当前状态，不重复强行提交。裁决和实际执行结果分别读取：allow 只表示允许执行，后续结果从 execution/任务活动核对。
+If an approval was already handled, the server may return `409`—re-read the current state instead of forcing a retry. Read the decision and execution outcome separately: `allow` only permits execution; check `execution` or task activity for the actual result.
 
-## 规则与裁判
+## Rules & Judges
 
 ```bash
 artexctl rules list
@@ -27,6 +27,6 @@ artexctl tasks intercept-rules 123
 artexctl api list intercept
 ```
 
-`rules` 是全局操作拦截规则，`asset-rules` 是全局资产允许/拦截规则，task intercept-rules 只针对某个任务。先确定用户要改的作用域，再使用对应 create/update/delete 或 toggle 接口。复杂匹配条件用 JSON，不用全局规则替代单次审批。
+`rules` are global operation interception rules, `asset-rules` are global asset allow/deny rules, and `tasks intercept-rules` apply to a single task. Confirm the scope the user wants to modify before calling `create/update/delete` or `toggle`. Use JSON for complex matching conditions, and never replace one-off approvals with broad global rules.
 
-工具审批范围、裁判 LLM 配置及其用量从 `api list intercept` 找到具体操作，再用 `api describe` 确认 method/path 和字段。调整规则或裁判会影响后续审批；检查生效结果时优先读回配置与现有记录，不额外运行目标测试。
+Discover tool approval scopes, judge LLM settings, and usage via `api list intercept`, then confirm method, path, and fields with `api describe`. Modifying rules or judges affects future approvals; verify changes by reading back the config and existing records rather than running extra target tests.

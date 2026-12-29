@@ -1,59 +1,59 @@
 # ARTEX CLI + Agent Skill
 
-`artexctl` 是现有 Go 服务的独立客户端。Python 3.10+ 即可运行，无 pip 依赖；通过 HTTP API 复用 UI 的业务逻辑、鉴权、审批和留痕。后端仍由原有 `artex` 启动。
+`artexctl` is a standalone client for the ARTEX Go backend. It runs on Python 3.10+ with zero `pip` dependencies and reuses the web UI's business logic, authentication, approvals, and audit trails over the HTTP API. The backend itself is still started and managed by the main `artex` service.
 
-## 安装与接入
+## Installation & Connection
 
 ```bash
-# 源码直接使用
+# Run directly from source
 python3 bin/artexctl --help
 
-# 本机安装：~/.local/bin/artexctl + ~/.agents/skills/artex
+# Local install: ~/.local/bin/artexctl + ~/.agents/skills/artex
 python3 cli/install.py
 
-# 远端安装：/opt/artex-cli/artexctl + /usr/local/bin/artexctl + 远端 skill
+# Remote install: /opt/artex-cli/artexctl + /usr/local/bin/artexctl + remote skill
 python3 cli/install.py --ssh myvps
 
-# 本机通过 SSH 连接远端已有后端
+# Connect from local machine to a remote backend over SSH
 artexctl profile set myvps --ssh myvps --url http://127.0.0.1:8787
 artexctl --profile myvps auth login
 artexctl profile use myvps
 artexctl tasks list
 ```
 
-`~/.local/bin` 需在 PATH 中，也可用其绝对路径。独立产物由 `python3 cli/build.py` 生成到 `dist/artexctl`，拷贝到其他 Python 3.10+ 主机即可执行。安装器只修改独立客户端目录、命令链接和此 skill，遇到同名但非安装器管理的文件会停止，不覆盖后端。
+Ensure `~/.local/bin` is in your `PATH`, or invoke the binary by its full path. A standalone zipapp can be built to `dist/artexctl` via `python3 cli/build.py` and copied to any host with Python 3.10+. The installer only touches the standalone client directory, symlink, and skill directory—it aborts if it encounters a non-managed file at the same path and never overwrites the backend.
 
-远端本机也能直接 `ssh myvps artexctl tasks list`；本机和远端配置各自独立。HTTP/SSE/文件传输都可走 SSH 隧道，无需新增公网端口。SSH 模式的 URL 指远端 HTTP listener；直连可用 HTTPS URL。
+On the remote host itself, you can also run `ssh myvps artexctl tasks list`; local and remote configs remain independent. HTTP, SSE, and file transfers all work over the SSH tunnel without exposing extra public ports. In `--ssh` mode, `--url` refers to the remote HTTP listener; for direct connections, use an HTTPS URL.
 
-仅在新部署时用 `auth init` 初始化密码；已有部署用 `auth login`。非交互密码经 stdin 输入，不放命令行：`artexctl auth login --password-stdin`。已有服务器文件管理权限的操作者也可显式执行：
+Use `auth init` only on fresh deployments to set the initial password; use `auth login` on existing deployments. Pass non-interactive passwords via stdin rather than command-line arguments: `artexctl auth login --password-stdin`. Operators with server filesystem access can also authenticate with the backend signing key:
 
 ```bash
 artexctl --profile myvps auth key-login --key-file /opt/artex/jwt.key
-# 远端本机
+# Or directly on the remote host
 ssh myvps artexctl auth key-login --key-file /opt/artex/jwt.key
 ```
 
-这是服务器管理员登录方式：在密钥所在机器签发与当前后端一致的 HS256 token，只传回有期限的 token，签名密钥留在原处。默认有效一天，`--ttl` 可设 60–604800 秒。随后先验证受保护接口，再以 0600 权限保存 token 和登录方式（密钥路径、有效期），不保存密码或签名密钥。
+`key-login` is an administrator login method: it signs an HS256 token on the machine where the key resides and returns only the time-limited token—the signing key never leaves the server. Tokens default to a 1-day TTL (`--ttl` accepts `60`–`604800` seconds). The CLI verifies a protected endpoint before saving the token and renewal metadata (key path and TTL) with `0600` permissions, without storing passwords or signing keys.
 
-`key-login` 默认启用自动续期：后续 CLI 请求会在 token 到期前续期（提前有效期的 10%，最多 5 分钟），已过期或缺少 token 时也会自动恢复。改密码导致密钥轮换时，CLI 在收到后端鉴权拦截的 `401` 后续期并重试一次；并发调用共用续期结果。续期用当前 profile 的原登录方式，在本机或 SSH 远端签发并验证新 token。SSH 或密钥读取失败会直接报错。使用 `--no-auto-renew` 可选择只保存本次 token；密码登录、退出登录或更改 profile 连接地址会清除原自动续期设置。显式提供 `ARTEX_TOKEN` 或 Authorization 请求头时沿用调用者的凭据。
+`key-login` enables automatic renewal by default: subsequent CLI requests renew the token before expiration (within 10% of TTL, up to 5 minutes early) or recover if the token is missing or expired. If a password change rotates the backend key and triggers an auth `401` before business execution, the CLI renews and retries once; concurrent calls share the renewal result. Renewal uses the active profile's original login method on the local or SSH host. SSH or key-read errors fail immediately. Pass `--no-auto-renew` to save only the current token; password login, logout, or changing a profile's connection URL clears auto-renewal settings. Explicit `ARTEX_TOKEN` or `Authorization` headers always take precedence.
 
-配置路径：`$ARTEX_CLI_CONFIG`，默认 `$XDG_CONFIG_HOME/artex/config.json`（通常为 `~/.config/artex/config.json`）。连接优先级：命令行 > `ARTEX_URL` / `ARTEX_SSH` > profile。凭据使用 `ARTEX_TOKEN` 或 profile token；更换连接地址时不沿用旧凭据。`ARTEX_PROFILE` 或 `--profile` 选择 profile，`profile use` 设置默认。`profile list` 隐去 token；`auth logout` 清除该 profile 本地保存的 token。
+Config file path: `$ARTEX_CLI_CONFIG` (defaults to `$XDG_CONFIG_HOME/artex/config.json`, usually `~/.config/artex/config.json`). Connection precedence: CLI flags > `ARTEX_URL` / `ARTEX_SSH` > profile. Credentials use `ARTEX_TOKEN` or the profile token; changing a profile's URL drops old credentials. Select profiles with `ARTEX_PROFILE` or `--profile`, and set the default with `profile use`. `profile list` redacts tokens; `auth logout` clears the saved token for that profile.
 
-## 常用操作
+## Common Operations
 
 ```bash
 artexctl health
 artexctl stats
-artexctl tasks create --data @authorized-task.json  # 立即触发调度
+artexctl tasks create --data @authorized-task.json  # Immediately triggers scheduling
 artexctl tasks get 123
 artexctl tasks pause 123
 artexctl tasks resume 123
-artexctl tasks chat --task 123 --message '用户授权的任务指令' --timeout 600
-artexctl intents message 123 456 --message '用户授权的执行约束'
+artexctl tasks chat --task 123 --message 'Authorized task instruction' --timeout 600
+artexctl intents message 123 456 --message 'Authorized execution constraint'
 artexctl tasks events --task 123 --duration 30 -q since=0
 artexctl tasks wait 123 --wait-timeout 600
 artexctl findings list --task 123 --severity high
-artexctl findings retest 789 --notes '修复版本与复测条件'
+artexctl findings retest 789 --notes 'Patched version and retest conditions'
 artexctl findings export --task 123 --export-format md-zip -o evidence.zip
 artexctl tasks report --task 123 -o report.md
 artexctl approvals pending
@@ -63,13 +63,13 @@ artexctl workspace upload -q path=tasks/123 -F file=@notes.txt
 artexctl workspace download -q path=tasks/123/report.md -o report.md
 ```
 
-授权任务 JSON 示例（目标与限制由操作者填写）：
+Example authorized task JSON (targets and boundaries supplied by the operator):
 
 ```json
 {
-  "name": "授权项目",
-  "description": "用户授权的目标、资产范围和禁止操作",
-  "goal": "具体测试目标与停止条件",
+  "name": "Authorized Project",
+  "description": "Authorized targets, asset scope, and prohibited actions",
+  "goal": "Specific testing objective and stop conditions",
   "timeout_seconds": 600,
   "llm_profile_ids": [2],
   "seed_first_intent": false,
@@ -77,33 +77,33 @@ artexctl workspace download -q path=tasks/123/report.md -o report.md
 }
 ```
 
-`tasks create`、`findings deepen/retest`、发送 Agent 消息等会实际运行 Agent；CLI 功能验证使用本地 fixture，不会向真实目标发起扫描。
+Commands such as `tasks create`, `findings deepen/retest`, and sending agent messages execute live agent work; the CLI test suite uses local fixtures and never launches scans against real targets.
 
-全部功能映射见 [CAPABILITIES.md](CAPABILITIES.md)，Agent 工作方式见 [SKILL.md](skill/artex/SKILL.md)。
+See [CAPABILITIES.md](CAPABILITIES.md) for the full capability mapping and [SKILL.md](skill/artex/SKILL.md) for the agent workflow guide.
 
-## 完整接口、输入与输出
+## API, Input & Output Reference
 
 ```bash
 artexctl api list findings
 artexctl api describe get-finding
 artexctl api call get-finding --path id=789
 artexctl api request GET /api/tasks
-artexctl tasks create --description '测试描述' --goal '测试目标' --dry-run
+artexctl tasks create --description 'Test description' --goal 'Test goal' --dry-run
 artexctl tasks control-batch --set 'task_ids=["123","124"]' --set action=pause
 artexctl skills write demo references/notes.md --content-file notes.md
 ```
 
-默认 stdout 为单个 JSON 值，`--format pretty` 美化，`--format raw` 原样输出。报告默认输出 Markdown；二进制下载用 `--output PATH`（临时文件写完再替换）或 `--output -`。错误是 stderr 上的 JSON，普通响应不混入进度日志。
+By default, `stdout` emits a single JSON value; use `--format pretty` for indented JSON or `--format raw` for raw output. Reports default to Markdown; binary downloads use `--output PATH` (written atomically via a temporary file) or `--output -`. Errors are written as JSON to `stderr`, keeping normal responses clean.
 
-筛选用 `-q KEY=VALUE`（可重复，覆盖快捷筛选），复杂 JSON 用 `-d @file.json` / `-d -`；顶层字段用 `-s KEY=VALUE`，合法 JSON 值解析为数字、数组、布尔值或 null，其余保留字符串。强制字符串数字用 `--set 'value="123"'` 或 JSON 文件。`--content-file` 将 UTF-8 文件置入 JSON `content`。`-F file=@PATH` 支持重复文件字段，磁盘暂存 multipart，避免大文件全部驻留内存；`--body-file` 用于原始 body 接口。
+Use `-q KEY=VALUE` for query parameters (repeatable; overrides shortcut filter flags). Pass complex JSON payloads with `-d @file.json` or `-d -`, and set top-level fields with `-s KEY=VALUE` (valid JSON values parse as numbers, arrays, booleans, or `null`; everything else stays a string). To force a numeric string, use `--set 'value="123"'` or a JSON file. `--content-file` reads a UTF-8 file into the JSON `content` field. `-F file=@PATH` supports repeatable file uploads staged on disk to avoid buffering large files in memory; `--body-file` sends raw request bodies.
 
-SSE 自动转为 NDJSON，保留 `event` / `id` / `data`，支持 `--max-events` 和 `--duration`，Ctrl-C 或结束后清理 SSH 隧道。断线不自动重连；活动流用最后事件 id 的 `-q since=ID` 或 `-H Last-Event-ID=ID` 续读。`--timeout` 是 socket 等待超时，默认 60 秒，耗时聊天可调大；`tasks wait --wait-timeout` 是任务轮询总时限。
+SSE streams are automatically converted to NDJSON (preserving `event`, `id`, and `data`), supporting `--max-events` and `--duration`, and cleaning up SSH tunnels on `Ctrl-C` or completion. Disconnected streams do not auto-reconnect; resume activity streams using `-q since=ID` or `-H Last-Event-ID=ID` with the last received event ID. `--timeout` sets the socket timeout (default `60` seconds; increase for long chats), while `tasks wait --wait-timeout` sets the total polling deadline.
 
-仅对后端在业务执行前明确拦截的鉴权失败自动续期并重试一次；超时、传输失败和其他 HTTP 错误不自动重试。写操作超时应先查询提交结果，避免创建重复任务或消息。会话发消息通常异步返回，后续读 messages 的 `running`/cursor；`tasks wait` 只监控任务状态，`paused`/queued 仍保持等待。
+Only explicit pre-execution auth rejections trigger automatic token renewal and a single retry; timeouts, transport failures, and other HTTP errors are never retried automatically. If a write operation times out, query the state before retrying to avoid duplicate tasks or messages. Conversation `send` calls return asynchronously—poll `messages` for `running` and `cursor`. `tasks wait` monitors task status only and keeps waiting while `paused` or `queued`.
 
-退出码：0 成功；1 传输/本地 IO 失败；2 参数或输入失败；3 鉴权失败；4 HTTP API 错误；5 任务终态 failed；6 等待超时；130 用户中断。参数解析错误由 argparse 输出到 stderr。
+Exit codes: `0` success; `1` transport/local I/O error; `2` argument or input error; `3` authentication failure; `4` HTTP API error; `5` task ended in `failed`; `6` wait timeout; `130` user interrupt. Argument parsing errors are printed to `stderr` by `argparse`.
 
-## 验证与维护
+## Verification & Maintenance
 
 ```bash
 python3 -m unittest discover -s cli/tests -v
@@ -112,6 +112,6 @@ python3 cli/build.py
 dist/artexctl --version
 ```
 
-接口清单来自当前源码的路由注册，含两组动态路由（旁路问答、漏洞流量证据）。后端增加接口后运行 `python3 cli/generate_catalog.py` 并检查清单差异；新的动态注册方式需更新生成器。测试确保常用命令实际指向已注册接口，覆盖真实 HTTP 客户端、登录、二进制与多文件传输、SSE、失败退出码等。
+The API catalog is generated from backend route registrations, including two dynamic route groups (side questions and finding traffic evidence). After adding backend endpoints, run `python3 cli/generate_catalog.py` and review the diff; new dynamic registration patterns require updating the generator. Tests verify that common commands map to registered endpoints and cover the HTTP client, authentication, binary/multipart transfers, SSE streaming, and failure exit codes.
 
-`api describe` 的字段提示来自 handler 局部代码，辅助查找，不是完整请求 schema；named request types、公共查询解析器和嵌套对象应结合原源码判断。远端版本有额外接口时可先 `api request` 调用，再更新目录。
+Field hints in `api describe` are extracted from local handler code as a quick lookup aid, not a full request schema; consult the backend source for named request types, shared query parsers, and nested objects. If a remote server exposes newer endpoints, call them immediately with `api request` until the catalog is regenerated.
