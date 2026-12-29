@@ -23,7 +23,7 @@ flowchart LR
 
 - **Zero external dependencies**: Runs on the Python 3.10+ standard library and builds into a single portable zipapp (`dist/artexctl`).
 - **Built-in SSH tunneling**: `--ssh <host>` opens and cleans up a temporary local port-forward automatically, bypassing `HTTP_PROXY` interference.
-- **266-endpoint API catalog**: Covers the full backend surface (`api list`, `api describe`, `api call`), plus `api request` for calling newer routes directly.
+- **345-endpoint API catalog**: Covers the full backend surface (`api list`, `api describe`, `api call`), plus `api request` for calling newer routes directly.
 - **Secure credentials & auto-renewal**: Stores tokens with `0600` permissions. `auth key-login` signs HS256 tokens directly on the server holding `jwt.key` (the key never leaves the host) with automatic renewal.
 - **Streaming & file transfers**: Converts SSE streams into clean NDJSON (`--max-events`, `--duration`, `since` / `Last-Event-ID`) and stages multipart uploads on disk.
 

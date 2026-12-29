@@ -1,6 +1,6 @@
 # UI → CLI Capability Mapping
 
-The CLI connects to the same backend endpoints used by the web UI. The current source catalog includes 266 APIs, all listed via `artexctl api list`; common workflows also have dedicated resource commands below. `api call` invokes endpoints by operation name, and `api request METHOD /api/path` can call remote extensions directly.
+The CLI connects to the same backend endpoints used by the web UI. The current source catalog includes 345 APIs, all listed via `artexctl api list`; common workflows also have dedicated resource commands below. `api call` invokes endpoints by operation name, and `api request METHOD /api/path` can call remote extensions directly.
 
 | UI Capability | Common Commands | Other Endpoints & Semantics |
 | --- | --- | --- |
